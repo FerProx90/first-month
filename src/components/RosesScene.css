@@ -1,0 +1,115 @@
+.roses-scene {
+  position: relative;
+  min-height: 100svh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.25rem;
+  background: radial-gradient(
+    circle at 50% 42%,
+    #2d5b37 0%,
+    var(--color-forest) 48%,
+    var(--color-forest-deep) 100%
+  );
+  overflow: hidden;
+}
+
+.roses-confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.roses-content {
+  position: relative;
+  z-index: 3;
+  width: min(92vw, 370px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.4rem;
+}
+
+.roses-bouquet-wrap {
+  position: relative;
+  width: min(82vw, 305px);
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.roses-bouquet-wrap:focus-visible {
+  outline: 2px solid var(--color-blush-light);
+  outline-offset: 8px;
+  border-radius: 16px;
+}
+
+.roses-bouquet-glow {
+  position: absolute;
+  inset: 8% 6% 12%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(231, 157, 155, 0.24) 0%,
+    rgba(196, 125, 94, 0.1) 48%,
+    transparent 74%
+  );
+  filter: blur(16px);
+  pointer-events: none;
+}
+
+.roses-bouquet-float {
+  position: relative;
+  will-change: transform;
+}
+
+.roses-bouquet-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 24px 36px rgba(8, 18, 11, 0.52));
+}
+
+.roses-message {
+  font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  font-size: clamp(1.95rem, 7.6vw, 2.55rem);
+  font-weight: 600;
+  line-height: 1.18;
+  color: var(--color-cream);
+  text-shadow: 0 4px 18px rgba(10, 22, 14, 0.4);
+  max-width: 16ch;
+}
+
+.roses-footer {
+  margin-top: 0.25rem;
+}
+
+.roses-restart-btn {
+  padding: 0.55rem 1.35rem;
+  border-radius: 999px;
+  border: 1px solid rgba(231, 157, 155, 0.55);
+  background: rgba(20, 38, 25, 0.38);
+  color: var(--color-blush-light);
+  font-size: 0.84rem;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.roses-restart-btn:active,
+.roses-restart-btn:hover {
+  background-color: var(--color-blush);
+  border-color: var(--color-blush);
+  color: var(--color-forest-deep);
+}

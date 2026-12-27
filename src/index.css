@@ -1,0 +1,52 @@
+:root {
+  color-scheme: only light;
+
+  /* Verdes (pared, cojines, puf) */
+  --color-forest-deep: #142619;
+  --color-forest: #244a2c;
+  --color-emerald: #2f6b4f;
+
+  /* Rosas (sofá / sobre) */
+  --color-blush-light: #f2b6b4;
+  --color-blush: #e79d9b;
+  --color-rose-deep: #cf8280;
+
+  /* Cobre / Oro rosa (lámpara, mesa, ventilador) */
+  --color-copper-light: #e2ae96;
+  --color-copper: #c47d5e;
+  --color-bronze: #7a4b38;
+
+  /* Neutros (alfombra, madera, crema) */
+  --color-cream: #f7f4ef;
+  --color-mist: #d8dcde;
+  --color-oak: #b89362;
+
+  /* Tokens semánticos */
+  --bg-primary: var(--color-forest);
+  --bg-surface: var(--color-forest-deep);
+  --bg-light: var(--color-cream);
+  --text-primary: var(--color-cream);
+  --text-secondary: var(--color-mist);
+  --text-dark: var(--color-forest-deep);
+  --accent-primary: var(--color-blush);
+  --accent-secondary: var(--color-copper);
+  --border-subtle: rgba(247, 244, 239, 0.16);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  min-height: 100%;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
