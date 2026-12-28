@@ -35,6 +35,20 @@ function App() {
         <FamilyScene
           title="Nosotros"
           subtitle="Tú, yo, Simba y Sabrina"
+          pets={[
+            {
+              name: 'Simba',
+              dialogs: ['¡Miau!', 'Tengo hambre', '¿Y mis croquetas?', 'Prrr...'],
+              color: 'orange',
+              size: 'fat',
+            },
+            {
+              name: 'Sabrina',
+              dialogs: ['Miau~', 'Hazme cariñitos', 'Prrr...', 'Yo mando aquí'],
+              color: 'black',
+              size: 'slim',
+            },
+          ]}
           onContinue={() => setStep('roses')}
         />
       )}

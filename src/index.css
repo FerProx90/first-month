@@ -31,6 +31,12 @@
   --accent-primary: var(--color-blush);
   --accent-secondary: var(--color-copper);
   --border-subtle: rgba(247, 244, 239, 0.16);
+  --bg-green-forest: radial-gradient(
+    circle at 50% 42%,
+    #2d5b37 0%,
+    var(--color-forest) 48%,
+    var(--color-forest-deep) 100%
+  );
 }
 
 *,

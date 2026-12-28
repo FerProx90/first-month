@@ -6,7 +6,7 @@
   align-items: center;
   justify-content: center;
   padding: 1.5rem 1rem;
-  background-color: var(--color-forest);
+  background: var(--bg-green-forest);
   overflow: hidden;
   position: relative;
 }

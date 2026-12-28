@@ -1,21 +1,169 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import "./FamilyScene.css";
+
+export type PetColor = "orange" | "black" | "white" | "gray" | "cream" | "brown";
+export type PetSize = "fat" | "slim";
+
+export interface PetConfig {
+  name: string;
+  dialogs: string[];
+  color: PetColor;
+  size: PetSize;
+}
 
 export interface FamilySceneProps {
   title?: string;
   subtitle?: string;
+  pets?: PetConfig[];
   onContinue?: () => void;
+}
+
+interface PetPalette {
+  body: string;
+  head: string;
+  tail: string;
+  stripes: string | null;
+  belly: string;
+  paws: string;
+  earInner: string;
+  whiskers: string;
+  whiskerOpacity?: number;
+  mouth: string;
+  eyeStyle: "dark" | "golden" | "blue";
+  dotColor: string;
+  dotRing?: string;
+}
+
+const PET_PALETTES: Record<PetColor, PetPalette> = {
+  orange: {
+    body: "#eb9147",
+    head: "#f09b52",
+    tail: "#e68a3e",
+    stripes: "#c96b24",
+    belly: "#fae1be",
+    paws: "#f7d5a8",
+    earInner: "#f2b6b4",
+    whiskers: "#fae1be",
+    mouth: "#7a4424",
+    eyeStyle: "dark",
+    dotColor: "#eb9147",
+  },
+  black: {
+    body: "#1c1c24",
+    head: "#22222c",
+    tail: "#1a1a21",
+    stripes: null,
+    belly: "#292934",
+    paws: "#14141a",
+    earInner: "#3a2c33",
+    whiskers: "#d8dcde",
+    whiskerOpacity: 0.65,
+    mouth: "#6c6878",
+    eyeStyle: "golden",
+    dotColor: "#1c1c24",
+    dotRing: "#e5c158",
+  },
+  white: {
+    body: "#f2efe9",
+    head: "#faf8f4",
+    tail: "#e6e1d8",
+    stripes: null,
+    belly: "#ffffff",
+    paws: "#ffffff",
+    earInner: "#f2b6b4",
+    whiskers: "#cbc4b8",
+    mouth: "#8c6d62",
+    eyeStyle: "blue",
+    dotColor: "#f2efe9",
+  },
+  gray: {
+    body: "#7a808c",
+    head: "#878d99",
+    tail: "#6d737e",
+    stripes: "#595e68",
+    belly: "#cfd4dc",
+    paws: "#bcc2cc",
+    earInner: "#dfa8aa",
+    whiskers: "#eef0f3",
+    whiskerOpacity: 0.8,
+    mouth: "#454852",
+    eyeStyle: "golden",
+    dotColor: "#7a808c",
+  },
+  cream: {
+    body: "#e8c89b",
+    head: "#efd3ab",
+    tail: "#ddb987",
+    stripes: "#c89f68",
+    belly: "#fbf0df",
+    paws: "#f7e7ce",
+    earInner: "#f2b6b4",
+    whiskers: "#fff8ee",
+    mouth: "#7d583a",
+    eyeStyle: "dark",
+    dotColor: "#e8c89b",
+  },
+  brown: {
+    body: "#7c5238",
+    head: "#8a5c40",
+    tail: "#6e4730",
+    stripes: "#593722",
+    belly: "#c9a384",
+    paws: "#b89072",
+    earInner: "#d99b99",
+    whiskers: "#ead7c7",
+    mouth: "#3e2415",
+    eyeStyle: "golden",
+    dotColor: "#7c5238",
+  },
+};
+
+export const DEFAULT_PETS: PetConfig[] = [
+  {
+    name: "Simba",
+    dialogs: ["¡Miau!", "Tengo hambre", "¿Y mis croquetas?", "Prrr..."],
+    color: "orange",
+    size: "fat",
+  },
+  {
+    name: "Sabrina",
+    dialogs: ["Miau~", "Hazme cariñitos", "Prrr...", "Yo mando aquí"],
+    color: "black",
+    size: "slim",
+  },
+];
+
+interface ActiveBubble {
+  text: string;
+  tick: number;
+  exiting: boolean;
 }
 
 export function FamilyScene({
   title = "Nosotros",
   subtitle = "Tú, yo, Simba y Sabrina",
+  pets = DEFAULT_PETS,
   onContinue,
 }: FamilySceneProps) {
   const containerRef = useRef<HTMLElement>(null);
-  const simbaRef = useRef<SVGGElement>(null);
-  const sabrinaRef = useRef<SVGGElement>(null);
+  const catRefs = useRef<(SVGGElement | null)[]>([]);
+  const dialogIndicesRef = useRef<Record<number, number>>({});
+  const bubbleTimersRef = useRef<
+    Record<number, { exit?: number; remove?: number }>
+  >({});
+
+  const [bubbles, setBubbles] = useState<Record<number, ActiveBubble>>({});
+
+  useEffect(() => {
+    const timers = bubbleTimersRef.current;
+    return () => {
+      Object.values(timers).forEach((pair) => {
+        if (pair.exit) window.clearTimeout(pair.exit);
+        if (pair.remove) window.clearTimeout(pair.remove);
+      });
+    };
+  }, []);
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -44,9 +192,11 @@ export function FamilyScene({
             duration: 0.55,
           },
           0.32,
-        )
-        .from(
-          [".cat-simba", ".cat-sabrina"],
+        );
+
+      if (pets.length > 0) {
+        tl.from(
+          ".cat-pet",
           {
             y: 18,
             scale: 0.85,
@@ -57,16 +207,18 @@ export function FamilyScene({
             transformOrigin: "center bottom",
           },
           0.45,
-        )
-        .from(
-          ".family-footer",
-          {
-            y: 12,
-            autoAlpha: 0,
-            duration: 0.45,
-          },
-          0.65,
         );
+      }
+
+      tl.from(
+        ".family-footer",
+        {
+          y: 12,
+          autoAlpha: 0,
+          duration: 0.45,
+        },
+        0.65,
+      );
 
       // Animaciones suaves continuas
       gsap.to(".floating-heart", {
@@ -79,41 +231,377 @@ export function FamilyScene({
         transformOrigin: "center center",
       });
 
-      gsap.to(".simba-tail", {
-        rotation: 10,
-        duration: 1.5,
-        repeat: -1,
-        yoyo: true,
-        ease: "sine.inOut",
-        transformOrigin: "12px 24px",
+      gsap.utils.toArray<SVGGElement>(".cat-tail-left").forEach((tail, idx) => {
+        gsap.to(tail, {
+          rotation: 10,
+          duration: 1.5 + idx * 0.2,
+          repeat: -1,
+          yoyo: true,
+          ease: "sine.inOut",
+          transformOrigin: "12px 24px",
+        });
       });
 
-      gsap.to(".sabrina-tail", {
-        rotation: -12,
-        duration: 1.9,
-        repeat: -1,
-        yoyo: true,
-        ease: "sine.inOut",
-        transformOrigin: "8px 26px",
+      gsap.utils.toArray<SVGGElement>(".cat-tail-right").forEach((tail, idx) => {
+        gsap.to(tail, {
+          rotation: -12,
+          duration: 1.9 + idx * 0.2,
+          repeat: -1,
+          yoyo: true,
+          ease: "sine.inOut",
+          transformOrigin: "8px 26px",
+        });
       });
     }, containerRef);
 
     return () => ctx.revert();
-  }, []);
+  }, [pets.length]);
 
-  const bounceCat = (target: SVGGElement | null) => {
-    if (!target) return;
-    gsap.fromTo(
-      target,
-      { scaleY: 0.9, scaleX: 1.07, y: 2 },
-      {
-        scaleY: 1,
-        scaleX: 1,
-        y: 0,
-        duration: 0.55,
-        ease: "elastic.out(1, 0.45)",
-        transformOrigin: "center bottom",
+  const showPetBubble = (index: number) => {
+    const pet = pets[index];
+    if (!pet || !pet.dialogs || pet.dialogs.length === 0) return;
+
+    const prevDialogIdx = dialogIndicesRef.current[index] ?? -1;
+    const nextDialogIdx = (prevDialogIdx + 1) % pet.dialogs.length;
+    dialogIndicesRef.current[index] = nextDialogIdx;
+    const text = pet.dialogs[nextDialogIdx];
+
+    const existingTimers = bubbleTimersRef.current[index];
+    if (existingTimers?.exit) window.clearTimeout(existingTimers.exit);
+    if (existingTimers?.remove) window.clearTimeout(existingTimers.remove);
+
+    setBubbles((prev) => ({
+      ...prev,
+      [index]: {
+        text,
+        tick: (prev[index]?.tick ?? 0) + 1,
+        exiting: false,
       },
+    }));
+
+    const exitTimer = window.setTimeout(() => {
+      setBubbles((prev) => {
+        const current = prev[index];
+        if (!current) return prev;
+        return {
+          ...prev,
+          [index]: { ...current, exiting: true },
+        };
+      });
+    }, 2400);
+
+    const removeTimer = window.setTimeout(() => {
+      setBubbles((prev) => {
+        const next = { ...prev };
+        delete next[index];
+        return next;
+      });
+    }, 2680);
+
+    bubbleTimersRef.current[index] = { exit: exitTimer, remove: removeTimer };
+  };
+
+  const bounceCat = (index: number) => {
+    const target = catRefs.current[index];
+    if (target) {
+      gsap.fromTo(
+        target,
+        { scaleY: 0.9, scaleX: 1.07, y: 2 },
+        {
+          scaleY: 1,
+          scaleX: 1,
+          y: 0,
+          duration: 0.55,
+          ease: "elastic.out(1, 0.45)",
+          transformOrigin: "center bottom",
+        },
+      );
+    }
+    showPetBubble(index);
+  };
+
+  const getPetPlacement = (index: number, total: number, size: PetSize) => {
+    let headCenterX = 180;
+    if (total === 2) {
+      headCenterX = index === 0 ? 96 : 268;
+    } else if (total > 2) {
+      headCenterX = 76 + (index / (total - 1)) * 208;
+    }
+
+    const localCenterX = size === "fat" ? 44 : 38;
+    const floorY = 318;
+    const localShadowY = size === "fat" ? 94 : 86;
+    const localEarTopY = size === "fat" ? 8 : 5;
+
+    const x = headCenterX - localCenterX;
+    const y = floorY - localShadowY;
+    const earTopY = y + localEarTopY;
+    const tailSide: "left" | "right" = headCenterX <= 180 ? "left" : "right";
+
+    return { x, y, headCenterX, earTopY, tailSide };
+  };
+
+  const renderEyes = (
+    cxLeft: number,
+    cxRight: number,
+    cy: number,
+    style: PetPalette["eyeStyle"],
+    isSlim: boolean,
+  ) => {
+    if (style === "golden") {
+      return (
+        <>
+          <ellipse cx={cxLeft} cy={cy} rx="3.4" ry="3.8" fill="#e5c158" />
+          <ellipse cx={cxRight} cy={cy} rx="3.4" ry="3.8" fill="#e5c158" />
+          <ellipse cx={cxLeft} cy={cy} rx="1.4" ry="2.8" fill="#111116" />
+          <ellipse cx={cxRight} cy={cy} rx="1.4" ry="2.8" fill="#111116" />
+          <circle cx={cxLeft + 1} cy={cy - 1.5} r="0.9" fill="#ffffff" />
+          <circle cx={cxRight + 1} cy={cy - 1.5} r="0.9" fill="#ffffff" />
+        </>
+      );
+    }
+
+    const irisColor = style === "blue" ? "#3a6b88" : "#1c1816";
+    const radius = isSlim ? 3 : 3.2;
+    return (
+      <>
+        <circle cx={cxLeft} cy={cy} r={radius} fill={irisColor} />
+        <circle cx={cxRight} cy={cy} r={radius} fill={irisColor} />
+        <circle cx={cxLeft + 1.2} cy={cy - 1.2} r="1.1" fill="#ffffff" />
+        <circle cx={cxRight + 1.2} cy={cy - 1.2} r="1.1" fill="#ffffff" />
+      </>
+    );
+  };
+
+  const renderPetSvg = (pet: PetConfig, index: number) => {
+    const palette = PET_PALETTES[pet.color] ?? PET_PALETTES.orange;
+    const { x, y, tailSide } = getPetPlacement(index, pets.length, pet.size);
+
+    if (pet.size === "fat") {
+      return (
+        <g key={`${pet.name}-${index}`} transform={`translate(${x}, ${y})`}>
+          <g
+            ref={(el) => {
+              catRefs.current[index] = el;
+            }}
+            className="cat-pet cat-fat"
+            onClick={() => bounceCat(index)}
+          >
+            {/* Sombra en el suelo */}
+            <ellipse
+              cx="44"
+              cy="94"
+              rx="34"
+              ry="7"
+              fill="#0f2014"
+              fillOpacity="0.32"
+            />
+
+            {/* Cola */}
+            {tailSide === "left" ? (
+              <g transform="translate(0, 48)">
+                <g className="cat-tail-left">
+                  <path
+                    d="M 16,32 C 0,28 -4,10 8,4 C 15,0 20,6 16,12"
+                    stroke={palette.tail}
+                    strokeWidth="10"
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                  {palette.stripes && (
+                    <path
+                      d="M 5,22 L 10,18 M 3,12 L 9,12"
+                      stroke={palette.stripes}
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                    />
+                  )}
+                </g>
+              </g>
+            ) : (
+              <g transform="translate(68, 48)">
+                <g className="cat-tail-right">
+                  <path
+                    d="M 4,32 C 20,28 24,10 12,4 C 5,0 0,6 4,12"
+                    stroke={palette.tail}
+                    strokeWidth="10"
+                    strokeLinecap="round"
+                    fill="none"
+                  />
+                  {palette.stripes && (
+                    <path
+                      d="M 15,22 L 10,18 M 17,12 L 11,12"
+                      stroke={palette.stripes}
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                    />
+                  )}
+                </g>
+              </g>
+            )}
+
+            {/* Cuerpo panzón y redondito */}
+            <ellipse cx="44" cy="64" rx="33" ry="29" fill={palette.body} />
+            {palette.stripes && (
+              <path
+                d="M 16,56 Q 23,54 27,58 M 14,66 Q 21,65 25,68 M 72,56 Q 65,54 61,58 M 74,66 Q 67,65 63,68"
+                stroke={palette.stripes}
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                fill="none"
+              />
+            )}
+            {/* Pancita gordita */}
+            <ellipse cx="44" cy="69" rx="20" ry="18" fill={palette.belly} />
+
+            {/* Patitas delanteras */}
+            <ellipse cx="32" cy="89" rx="9" ry="5.5" fill={palette.paws} />
+            <ellipse cx="56" cy="89" rx="9" ry="5.5" fill={palette.paws} />
+
+            {/* Orejas */}
+            <path d="M 22,28 L 20,8 L 36,20 Z" fill={palette.body} />
+            <path d="M 24,25 L 23,13 L 33,21 Z" fill={palette.earInner} />
+            <path d="M 66,28 L 68,8 L 52,20 Z" fill={palette.body} />
+            <path d="M 64,25 L 65,13 L 55,21 Z" fill={palette.earInner} />
+
+            {/* Cabeza redonda */}
+            <ellipse cx="44" cy="34" rx="23" ry="19" fill={palette.head} />
+
+            {/* Rayitas en la frente */}
+            {palette.stripes && (
+              <path
+                d="M 38,18 L 39,24 M 44,16 L 44,23 M 50,18 L 49,24"
+                stroke={palette.stripes}
+                strokeWidth="2.4"
+                strokeLinecap="round"
+              />
+            )}
+
+            {/* Ojos */}
+            {renderEyes(35, 53, 34, palette.eyeStyle, false)}
+
+            {/* Nariz rosa y boquita */}
+            <polygon points="41.5,39 46.5,39 44,42" fill="#e79d9b" />
+            <path
+              d="M 44,42 Q 41,45 38.5,43.5 M 44,42 Q 47,45 49.5,43.5"
+              stroke={palette.mouth}
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              fill="none"
+            />
+
+            {/* Bigotes */}
+            <path
+              d="M 26,38 L 14,36 M 26,42 L 15,43 M 62,38 L 74,36 M 62,42 L 73,43"
+              stroke={palette.whiskers}
+              strokeOpacity={palette.whiskerOpacity ?? 1}
+              strokeWidth="1.3"
+              strokeLinecap="round"
+            />
+          </g>
+        </g>
+      );
+    }
+
+    return (
+      <g key={`${pet.name}-${index}`} transform={`translate(${x}, ${y})`}>
+        <g
+          ref={(el) => {
+            catRefs.current[index] = el;
+          }}
+          className="cat-pet cat-slim"
+          onClick={() => bounceCat(index)}
+        >
+          {/* Sombra en el suelo */}
+          <ellipse
+            cx="38"
+            cy="86"
+            rx="26"
+            ry="6.5"
+            fill="#0f2014"
+            fillOpacity="0.35"
+          />
+
+          {/* Cola estilizada */}
+          {tailSide === "right" ? (
+            <g transform="translate(56, 40)">
+              <g className="cat-tail-right">
+                <path
+                  d="M 4,36 C 18,32 22,12 12,4 C 6,0 2,5 6,10"
+                  stroke={palette.tail}
+                  strokeWidth="7.5"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+              </g>
+            </g>
+          ) : (
+            <g transform="translate(0, 40)">
+              <g className="cat-tail-left">
+                <path
+                  d="M 16,36 C 2,32 -2,12 8,4 C 14,0 18,5 14,10"
+                  stroke={palette.tail}
+                  strokeWidth="7.5"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+              </g>
+            </g>
+          )}
+
+          {/* Cuerpo estilizado */}
+          <path
+            d="M 18,82 C 16,58 24,42 38,42 C 52,42 60,58 58,82 Z"
+            fill={palette.body}
+          />
+          {/* Pecho */}
+          <ellipse cx="38" cy="64" rx="10" ry="12" fill={palette.belly} />
+
+          {/* Patitas */}
+          <ellipse cx="30" cy="82" rx="7" ry="4.5" fill={palette.paws} />
+          <ellipse cx="46" cy="82" rx="7" ry="4.5" fill={palette.paws} />
+
+          {/* Orejas puntiagudas */}
+          <path d="M 20,26 L 19,5 L 34,18 Z" fill={palette.body} />
+          <path d="M 22,22 L 22,11 L 31,18 Z" fill={palette.earInner} />
+          <path d="M 56,26 L 57,5 L 42,18 Z" fill={palette.body} />
+          <path d="M 54,22 L 54,11 L 45,18 Z" fill={palette.earInner} />
+
+          {/* Cabeza */}
+          <ellipse cx="38" cy="31" rx="20" ry="17" fill={palette.head} />
+
+          {palette.stripes && (
+            <path
+              d="M 33,16 L 34,21 M 38,15 L 38,20 M 43,16 L 42,21"
+              stroke={palette.stripes}
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          )}
+
+          {/* Ojos */}
+          {renderEyes(30.5, 45.5, 31, palette.eyeStyle, true)}
+
+          {/* Nariz rosa diminuta y boquita */}
+          <polygon points="36,36 40,36 38,38.5" fill="#e79d9b" />
+          <path
+            d="M 38,38.5 Q 35.5,41 33.5,39.8 M 38,38.5 Q 40.5,41 42.5,39.8"
+            stroke={palette.mouth}
+            strokeWidth="1.3"
+            strokeLinecap="round"
+            fill="none"
+          />
+
+          {/* Bigotes */}
+          <path
+            d="M 22,35 L 11,33 M 22,38.5 L 12,39.5 M 54,35 L 65,33 M 54,38.5 L 64,39.5"
+            stroke={palette.whiskers}
+            strokeOpacity={palette.whiskerOpacity ?? 1}
+            strokeWidth="1.1"
+            strokeLinecap="round"
+          />
+        </g>
+      </g>
     );
   };
 
@@ -129,12 +617,13 @@ export function FamilyScene({
       </header>
 
       <div className="family-card">
-        <svg
-          className="family-svg"
-          viewBox="0 0 360 360"
-          role="img"
-          aria-label="Ilustración de una pareja junto a su gato naranja panzón Simba y su gata negra Sabrina"
-        >
+        <div className="family-stage">
+          <svg
+            className="family-svg"
+            viewBox="0 0 360 360"
+            role="img"
+            aria-label="Ilustración de la pareja junto a sus mascotas"
+          >
           {/* Arco decorativo de fondo */}
           <path
             d="M 42,326 L 42,162 A 138,138 0 0,1 318,162 L 318,326 Z"
@@ -423,201 +912,73 @@ export function FamilyScene({
             </g>
           </g>
 
-          {/* ===== SIMBA: Gato naranja panzón (frente izquierda) ===== */}
-          <g transform="translate(52, 224)">
-            <g
-              ref={simbaRef}
-              className="cat-simba"
-              onClick={() => bounceCat(simbaRef.current)}
-            >
-              {/* Sombra en el suelo */}
-              <ellipse
-                cx="44"
-                cy="94"
-                rx="34"
-                ry="7"
-                fill="#0f2014"
-                fillOpacity="0.32"
-              />
+          {/* ===== MASCOTAS ===== */}
+          {pets.map((pet, index) => renderPetSvg(pet, index))}
+          </svg>
 
-              {/* Cola rayada */}
-              <g transform="translate(0, 48)">
-                <g className="simba-tail">
-                  <path
-                    d="M 16,32 C 0,28 -4,10 8,4 C 15,0 20,6 16,12"
-                    stroke="#e68a3e"
-                    strokeWidth="10"
-                    strokeLinecap="round"
-                    fill="none"
-                  />
-                  <path
-                    d="M 5,22 L 10,18 M 3,12 L 9,12"
-                    stroke="#c46622"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                  />
-                </g>
-              </g>
+          <div className="pet-speech-layer" aria-live="polite">
+            {pets.map((pet, index) => {
+              const activeBubble = bubbles[index];
+              if (!activeBubble) return null;
 
-              {/* Cuerpo panzón y redondito */}
-              <ellipse cx="44" cy="64" rx="33" ry="29" fill="#eb9147" />
-              {/* Rayitas laterales */}
-              <path
-                d="M 16,56 Q 23,54 27,58 M 14,66 Q 21,65 25,68 M 72,56 Q 65,54 61,58 M 74,66 Q 67,65 63,68"
-                stroke="#c96b24"
-                strokeWidth="2.8"
-                strokeLinecap="round"
-                fill="none"
-              />
-              {/* Pancita crema gordita */}
-              <ellipse cx="44" cy="69" rx="20" ry="18" fill="#fae1be" />
+              const { headCenterX, earTopY } = getPetPlacement(
+                index,
+                pets.length,
+                pet.size,
+              );
+              const leftPct = (headCenterX / 360) * 100;
+              const bottomPct = ((360 - earTopY + 9) / 360) * 100;
 
-              {/* Patitas delanteras */}
-              <ellipse cx="32" cy="89" rx="9" ry="5.5" fill="#f7d5a8" />
-              <ellipse cx="56" cy="89" rx="9" ry="5.5" fill="#f7d5a8" />
-
-              {/* Orejas */}
-              <path d="M 22,28 L 20,8 L 36,20 Z" fill="#eb9147" />
-              <path d="M 24,25 L 23,13 L 33,21 Z" fill="#f2b6b4" />
-              <path d="M 66,28 L 68,8 L 52,20 Z" fill="#eb9147" />
-              <path d="M 64,25 L 65,13 L 55,21 Z" fill="#f2b6b4" />
-
-              {/* Cabeza redonda */}
-              <ellipse cx="44" cy="34" rx="23" ry="19" fill="#f09b52" />
-
-              {/* Rayitas en la frente (M de tabby) */}
-              <path
-                d="M 38,18 L 39,24 M 44,16 L 44,23 M 50,18 L 49,24"
-                stroke="#c96b24"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-              />
-
-              {/* Ojos */}
-              <circle cx="35" cy="34" r="3.2" fill="#1c1816" />
-              <circle cx="53" cy="34" r="3.2" fill="#1c1816" />
-              <circle cx="36.2" cy="32.8" r="1.1" fill="#ffffff" />
-              <circle cx="54.2" cy="32.8" r="1.1" fill="#ffffff" />
-
-              {/* Nariz rosa y boquita */}
-              <polygon points="41.5,39 46.5,39 44,42" fill="#e79d9b" />
-              <path
-                d="M 44,42 Q 41,45 38.5,43.5 M 44,42 Q 47,45 49.5,43.5"
-                stroke="#7a4424"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                fill="none"
-              />
-
-              {/* Bigotes */}
-              <path
-                d="M 26,38 L 14,36 M 26,42 L 15,43 M 62,38 L 74,36 M 62,42 L 73,43"
-                stroke="#fae1be"
-                strokeWidth="1.3"
-                strokeLinecap="round"
-              />
-            </g>
-          </g>
-
-          {/* ===== SABRINA: Gata negra (frente derecha) ===== */}
-          <g transform="translate(230, 232)">
-            <g
-              ref={sabrinaRef}
-              className="cat-sabrina"
-              onClick={() => bounceCat(sabrinaRef.current)}
-            >
-              {/* Sombra en el suelo */}
-              <ellipse
-                cx="38"
-                cy="86"
-                rx="26"
-                ry="6.5"
-                fill="#0f2014"
-                fillOpacity="0.35"
-              />
-
-              {/* Cola estilizada */}
-              <g transform="translate(56, 40)">
-                <g className="sabrina-tail">
-                  <path
-                    d="M 4,36 C 18,32 22,12 12,4 C 6,0 2,5 6,10"
-                    stroke="#1a1a21"
-                    strokeWidth="7.5"
-                    strokeLinecap="round"
-                    fill="none"
-                  />
-                </g>
-              </g>
-
-              {/* Cuerpo estilizado negro */}
-              <path
-                d="M 18,82 C 16,58 24,42 38,42 C 52,42 60,58 58,82 Z"
-                fill="#1c1c24"
-              />
-              {/* Brillo sutil en el pecho */}
-              <ellipse cx="38" cy="64" rx="10" ry="12" fill="#292934" />
-
-              {/* Patitas */}
-              <ellipse cx="30" cy="82" rx="7" ry="4.5" fill="#14141a" />
-              <ellipse cx="46" cy="82" rx="7" ry="4.5" fill="#14141a" />
-
-              {/* Orejas puntiagudas */}
-              <path d="M 20,26 L 19,5 L 34,18 Z" fill="#1c1c24" />
-              <path d="M 22,22 L 22,11 L 31,18 Z" fill="#3a2c33" />
-              <path d="M 56,26 L 57,5 L 42,18 Z" fill="#1c1c24" />
-              <path d="M 54,22 L 54,11 L 45,18 Z" fill="#3a2c33" />
-
-              {/* Cabeza */}
-              <ellipse cx="38" cy="31" rx="20" ry="17" fill="#22222c" />
-
-              {/* Ojos dorados expresivos */}
-              <ellipse cx="30.5" cy="31" rx="3.4" ry="3.8" fill="#e5c158" />
-              <ellipse cx="45.5" cy="31" rx="3.4" ry="3.8" fill="#e5c158" />
-              <ellipse cx="30.5" cy="31" rx="1.4" ry="2.8" fill="#111116" />
-              <ellipse cx="45.5" cy="31" rx="1.4" ry="2.8" fill="#111116" />
-              <circle cx="31.5" cy="29.5" r="0.9" fill="#ffffff" />
-              <circle cx="46.5" cy="29.5" r="0.9" fill="#ffffff" />
-
-              {/* Nariz rosa diminuta y boquita */}
-              <polygon points="36,36 40,36 38,38.5" fill="#e79d9b" />
-              <path
-                d="M 38,38.5 Q 35.5,41 33.5,39.8 M 38,38.5 Q 40.5,41 42.5,39.8"
-                stroke="#6c6878"
-                strokeWidth="1.3"
-                strokeLinecap="round"
-                fill="none"
-              />
-
-              {/* Bigotes claros */}
-              <path
-                d="M 22,35 L 11,33 M 22,38.5 L 12,39.5 M 54,35 L 65,33 M 54,38.5 L 64,39.5"
-                stroke="#d8dcde"
-                strokeOpacity="0.65"
-                strokeWidth="1.1"
-                strokeLinecap="round"
-              />
-            </g>
-          </g>
-        </svg>
-
-        <div className="pet-badges">
-          <button
-            type="button"
-            className="pet-badge"
-            onClick={() => bounceCat(simbaRef.current)}
-          >
-            <span className="pet-dot pet-dot-simba" aria-hidden="true" />
-            Simba
-          </button>
-          <button
-            type="button"
-            className="pet-badge"
-            onClick={() => bounceCat(sabrinaRef.current)}
-          >
-            <span className="pet-dot pet-dot-sabrina" aria-hidden="true" />
-            Sabrina
-          </button>
+              return (
+                <div
+                  key={`${pet.name}-anchor-${index}`}
+                  className="pet-speech-anchor"
+                  style={{
+                    left: `${leftPct}%`,
+                    bottom: `${bottomPct}%`,
+                  }}
+                >
+                  <div
+                    key={activeBubble.tick}
+                    className={`pet-speech-bubble${
+                      activeBubble.exiting ? " is-exiting" : ""
+                    }`}
+                  >
+                    {activeBubble.text}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
+
+        {pets.length > 0 && (
+          <div className="pet-badges">
+            {pets.map((pet, index) => {
+              const palette = PET_PALETTES[pet.color] ?? PET_PALETTES.orange;
+              return (
+                <button
+                  key={`${pet.name}-badge-${index}`}
+                  type="button"
+                  className="pet-badge"
+                  onClick={() => bounceCat(index)}
+                >
+                  <span
+                    className="pet-dot"
+                    style={{
+                      backgroundColor: palette.dotColor,
+                      boxShadow: palette.dotRing
+                        ? `0 0 0 1.5px ${palette.dotRing}`
+                        : undefined,
+                    }}
+                    aria-hidden="true"
+                  />
+                  {pet.name}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {onContinue && (

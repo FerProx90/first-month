@@ -7,7 +7,7 @@
   justify-content: center;
   gap: 1.25rem;
   padding: 1.75rem 1.25rem;
-  background-color: var(--color-forest);
+  background: var(--bg-green-forest);
   overflow: hidden;
 }
 
@@ -47,6 +47,11 @@
   gap: 0.85rem;
 }
 
+.family-stage {
+  position: relative;
+  width: 100%;
+}
+
 .family-svg {
   width: 100%;
   height: auto;
@@ -54,14 +59,94 @@
   overflow: visible;
 }
 
-.cat-simba,
-.cat-sabrina {
+.cat-pet {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 
+.pet-speech-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pet-speech-anchor {
+  position: absolute;
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: center;
+  z-index: 4;
+}
+
+.pet-speech-bubble {
+  position: relative;
+  max-width: 145px;
+  width: max-content;
+  padding: 0.4rem 0.75rem;
+  border-radius: 14px;
+  background-color: var(--color-cream);
+  color: var(--color-forest-deep);
+  border: 1.5px solid var(--color-blush);
+  box-shadow: 0 6px 18px rgba(10, 22, 14, 0.3);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  text-align: center;
+  transform-origin: center bottom;
+  animation: pet-bubble-pop 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.pet-speech-bubble.is-exiting {
+  animation: pet-bubble-exit 0.25s ease-in forwards;
+}
+
+.pet-speech-bubble::before,
+.pet-speech-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  border-style: solid;
+}
+
+.pet-speech-bubble::before {
+  border-width: 7px 6px 0 6px;
+  border-color: var(--color-blush) transparent transparent transparent;
+}
+
+.pet-speech-bubble::after {
+  top: calc(100% - 1.5px);
+  border-width: 6px 5px 0 5px;
+  border-color: var(--color-cream) transparent transparent transparent;
+}
+
+@keyframes pet-bubble-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.65);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes pet-bubble-exit {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-5px) scale(0.9);
+  }
+}
+
 .pet-badges {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
   justify-content: center;
 }
@@ -94,15 +179,6 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-}
-
-.pet-dot-simba {
-  background-color: #eb9147;
-}
-
-.pet-dot-sabrina {
-  background-color: #1c1c24;
-  box-shadow: 0 0 0 1.5px #e5c158;
 }
 
 .family-footer {

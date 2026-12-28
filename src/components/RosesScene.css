@@ -7,12 +7,7 @@
   align-items: center;
   justify-content: center;
   padding: 2rem 1.25rem;
-  background: radial-gradient(
-    circle at 50% 42%,
-    #2d5b37 0%,
-    var(--color-forest) 48%,
-    var(--color-forest-deep) 100%
-  );
+  background: var(--bg-green-forest);
   overflow: hidden;
 }
 
